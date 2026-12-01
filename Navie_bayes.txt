@@ -1,0 +1,1006 @@
+
+import tkinter as tk
+from tkinter import ttk, messagebox
+
+import pandas as pd
+
+from sklearn.model_selection import train_test_split
+from sklearn.pipeline import Pipeline
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.naive_bayes import MultinomialNB
+
+from sklearn.metrics import (
+    accuracy_score,
+    classification_report,
+    ConfusionMatrixDisplay
+)
+
+from matplotlib.figure import Figure
+from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
+
+
+# ==========================================
+# 1. COMPANY SUPPORT TICKET DATASET
+# ==========================================
+
+data = {
+    "ticket": [
+        "payment failed during checkout",
+        "charged twice for my order",
+        "refund has not arrived",
+        "invoice amount is incorrect",
+        "payment transaction declined",
+
+        "cannot login to my account",
+        "reset my account password",
+        "my account is blocked",
+        "forgot my login password",
+        "account verification failed",
+
+        "website is showing an error",
+        "mobile app keeps crashing",
+        "server is not responding",
+        "website page is loading slowly",
+        "software application has a bug",
+
+        "where is my order",
+        "delivery is delayed",
+        "tracking number is not working",
+        "package has not arrived",
+        "wrong item delivered"
+    ],
+
+    "department": [
+        "Billing", "Billing", "Billing",
+        "Billing", "Billing",
+
+        "Account", "Account", "Account",
+        "Account", "Account",
+
+        "Technical", "Technical", "Technical",
+        "Technical", "Technical",
+
+        "Shipping", "Shipping", "Shipping",
+        "Shipping", "Shipping"
+    ]
+}
+
+df = pd.DataFrame(data)
+
+
+# ==========================================
+# 2. TRAIN MACHINE LEARNING MODEL
+# ==========================================
+
+X = df["ticket"]
+y = df["department"]
+
+X_train, X_test, y_train, y_test = train_test_split(
+    X,
+    y,
+    test_size=0.25,
+    random_state=42,
+    stratify=y
+)
+
+model = Pipeline([
+    (
+        "tfidf",
+        TfidfVectorizer(
+            lowercase=True,
+            ngram_range=(1, 2)
+        )
+    ),
+
+    (
+        "classifier",
+        MultinomialNB(alpha=1.0)
+    )
+])
+
+model.fit(X_train, y_train)
+
+y_pred = model.predict(X_test)
+
+accuracy = accuracy_score(y_test, y_pred)
+
+report = classification_report(
+    y_test,
+    y_pred,
+    zero_division=0
+)
+
+
+# ==========================================
+# 3. MAIN WINDOW
+# ==========================================
+
+root = tk.Tk()
+
+root.title("AI Support Ticket Classification")
+
+root.geometry("1250x800")
+
+root.minsize(1050, 700)
+
+root.configure(bg="#F1F5F9")
+
+
+# ==========================================
+# 4. COLORS
+# ==========================================
+
+BG = "#F1F5F9"
+SIDEBAR = "#172554"
+WHITE = "#FFFFFF"
+BLUE = "#2563EB"
+GREEN = "#059669"
+PURPLE = "#7C3AED"
+TEXT = "#1E293B"
+MUTED = "#64748B"
+BORDER = "#E2E8F0"
+
+
+# ==========================================
+# 5. STYLE
+# ==========================================
+
+style = ttk.Style()
+
+style.theme_use("clam")
+
+style.configure(
+    "Treeview",
+    background=WHITE,
+    foreground=TEXT,
+    rowheight=28,
+    fieldbackground=WHITE,
+    font=("Segoe UI", 10)
+)
+
+style.configure(
+    "Treeview.Heading",
+    background="#E2E8F0",
+    foreground=TEXT,
+    font=("Segoe UI", 10, "bold")
+)
+
+style.map(
+    "Treeview",
+    background=[("selected", "#DBEAFE")],
+    foreground=[("selected", TEXT)]
+)
+
+
+# ==========================================
+# 6. MAIN LAYOUT
+# ==========================================
+
+main_frame = tk.Frame(
+    root,
+    bg=BG
+)
+
+main_frame.pack(
+    fill="both",
+    expand=True
+)
+
+
+# ==========================================
+# 7. SIDEBAR
+# ==========================================
+
+sidebar = tk.Frame(
+    main_frame,
+    bg=SIDEBAR,
+    width=220
+)
+
+sidebar.pack(
+    side="left",
+    fill="y"
+)
+
+sidebar.pack_propagate(False)
+
+
+tk.Label(
+    sidebar,
+    text="AI SUPPORT",
+    font=("Segoe UI", 21, "bold"),
+    bg=SIDEBAR,
+    fg=WHITE
+).pack(pady=(30, 5))
+
+
+tk.Label(
+    sidebar,
+    text="Ticket Intelligence",
+    font=("Segoe UI", 10),
+    bg=SIDEBAR,
+    fg="#93C5FD"
+).pack(pady=(0, 35))
+
+
+# ==========================================
+# 8. CONTENT AREA
+# ==========================================
+
+content = tk.Frame(
+    main_frame,
+    bg=BG
+)
+
+content.pack(
+    side="left",
+    fill="both",
+    expand=True
+)
+
+
+# ==========================================
+# 9. HEADER
+# ==========================================
+
+header = tk.Frame(
+    content,
+    bg=BG
+)
+
+header.pack(
+    fill="x",
+    padx=25,
+    pady=(20, 10)
+)
+
+
+tk.Label(
+    header,
+    text="Support Ticket Dashboard",
+    font=("Segoe UI", 22, "bold"),
+    bg=BG,
+    fg=TEXT
+).pack(anchor="w")
+
+
+tk.Label(
+    header,
+    text="AI-powered customer ticket department prediction",
+    font=("Segoe UI", 11),
+    bg=BG,
+    fg=MUTED
+).pack(anchor="w", pady=4)
+
+
+# ==========================================
+# 10. DASHBOARD CARDS
+# ==========================================
+
+stats_frame = tk.Frame(
+    content,
+    bg=BG
+)
+
+stats_frame.pack(
+    fill="x",
+    padx=20,
+    pady=8
+)
+
+
+def create_stat_card(parent, title, value, color):
+
+    card = tk.Frame(
+        parent,
+        bg=WHITE,
+        highlightbackground=BORDER,
+        highlightthickness=1
+    )
+
+    card.pack(
+        side="left",
+        fill="x",
+        expand=True,
+        padx=5
+    )
+
+    tk.Label(
+        card,
+        text=title,
+        font=("Segoe UI", 10),
+        bg=WHITE,
+        fg=MUTED
+    ).pack(
+        anchor="w",
+        padx=15,
+        pady=(12, 4)
+    )
+
+    value_label = tk.Label(
+        card,
+        text=value,
+        font=("Segoe UI", 20, "bold"),
+        bg=WHITE,
+        fg=color
+    )
+
+    value_label.pack(
+        anchor="w",
+        padx=15,
+        pady=(0, 12)
+    )
+
+    return value_label
+
+
+create_stat_card(
+    stats_frame,
+    "Model Accuracy",
+    f"{accuracy * 100:.2f}%",
+    BLUE
+)
+
+create_stat_card(
+    stats_frame,
+    "Training Tickets",
+    str(len(X_train)),
+    GREEN
+)
+
+create_stat_card(
+    stats_frame,
+    "Departments",
+    str(df["department"].nunique()),
+    PURPLE
+)
+
+
+# ==========================================
+# 11. INPUT AND GRAPH AREA
+# ==========================================
+
+middle_frame = tk.Frame(
+    content,
+    bg=BG
+)
+
+middle_frame.pack(
+    fill="both",
+    expand=True,
+    padx=20,
+    pady=10
+)
+
+
+# ==========================================
+# 12. LEFT INPUT CARD
+# ==========================================
+
+input_card = tk.Frame(
+    middle_frame,
+    bg=WHITE,
+    highlightbackground=BORDER,
+    highlightthickness=1
+)
+
+input_card.pack(
+    side="left",
+    fill="both",
+    expand=True,
+    padx=(5, 10)
+)
+
+
+tk.Label(
+    input_card,
+    text="Customer Ticket",
+    font=("Segoe UI", 14, "bold"),
+    bg=WHITE,
+    fg=TEXT
+).pack(
+    anchor="w",
+    padx=18,
+    pady=(18, 10)
+)
+
+
+ticket_text = tk.Text(
+    input_card,
+    height=6,
+    font=("Segoe UI", 11),
+    wrap="word",
+    relief="solid",
+    bd=1,
+    bg="#F8FAFC",
+    fg=TEXT
+)
+
+ticket_text.pack(
+    fill="x",
+    padx=18
+)
+
+ticket_text.insert(
+    "1.0",
+    "Customer payment failed and refund is pending"
+)
+
+
+# ==========================================
+# 13. RESULT LABELS
+# ==========================================
+
+result_label = tk.Label(
+    input_card,
+    text="Predicted Department: --",
+    font=("Segoe UI", 13, "bold"),
+    bg=WHITE,
+    fg=BLUE,
+    wraplength=350
+)
+
+result_label.pack(
+    anchor="w",
+    padx=18,
+    pady=(18, 8)
+)
+
+
+confidence_label = tk.Label(
+    input_card,
+    text="Confidence: --",
+    font=("Segoe UI", 11, "bold"),
+    bg=WHITE,
+    fg=GREEN
+)
+
+confidence_label.pack(
+    anchor="w",
+    padx=18,
+    pady=5
+)
+
+
+# ==========================================
+# 14. GRAPH CARD
+# ==========================================
+
+graph_card = tk.Frame(
+    middle_frame,
+    bg=WHITE,
+    highlightbackground=BORDER,
+    highlightthickness=1
+)
+
+graph_card.pack(
+    side="left",
+    fill="both",
+    expand=True,
+    padx=(10, 5)
+)
+
+
+tk.Label(
+    graph_card,
+    text="Department Probability",
+    font=("Segoe UI", 14, "bold"),
+    bg=WHITE,
+    fg=TEXT
+).pack(
+    anchor="w",
+    padx=15,
+    pady=(15, 5)
+)
+
+
+# ==========================================
+# 15. CREATE EMBEDDED GRAPH
+# ==========================================
+
+figure = Figure(
+    figsize=(5, 4),
+    dpi=100
+)
+
+ax = figure.add_subplot(111)
+
+departments = model.classes_
+
+# Initial empty graph
+ax.bar(
+    departments,
+    [0, 0, 0, 0],
+    color=BLUE
+)
+
+ax.set_title(
+    "Predict a ticket to show probabilities"
+)
+
+ax.set_ylabel(
+    "Probability (%)"
+)
+
+ax.set_ylim(
+    0,
+    110
+)
+
+ax.tick_params(
+    axis="x",
+    rotation=20
+)
+
+figure.tight_layout()
+
+
+# Embed graph in Tkinter
+canvas = FigureCanvasTkAgg(
+    figure,
+    master=graph_card
+)
+
+canvas.draw()
+
+canvas.get_tk_widget().pack(
+    fill="both",
+    expand=True,
+    padx=10,
+    pady=10
+)
+
+
+# ==========================================
+# 16. UPDATE GRAPH FUNCTION
+# ==========================================
+
+def update_probability_graph(ticket):
+
+    probabilities = model.predict_proba([ticket])[0]
+
+    departments = model.classes_
+
+    # Clear previous graph
+    ax.clear()
+
+    # Draw updated graph
+    bars = ax.bar(
+        departments,
+        probabilities * 100,
+        color=BLUE,
+        width=0.6
+    )
+
+    ax.set_title(
+        "Department Prediction Probability"
+    )
+
+    ax.set_xlabel(
+        "Department"
+    )
+
+    ax.set_ylabel(
+        "Probability (%)"
+    )
+
+    ax.set_ylim(
+        0,
+        110
+    )
+
+    ax.tick_params(
+        axis="x",
+        rotation=20
+    )
+
+    # Show percentage above bars
+    for bar in bars:
+
+        height = bar.get_height()
+
+        ax.text(
+            bar.get_x() + bar.get_width() / 2,
+            height + 2,
+            f"{height:.1f}%",
+            ha="center",
+            fontsize=9
+        )
+
+    figure.tight_layout()
+
+    # Refresh graph inside Tkinter
+    canvas.draw()
+
+
+# ==========================================
+# 17. PREDICT FUNCTION
+# ==========================================
+
+def predict_ticket():
+
+    ticket = ticket_text.get(
+        "1.0",
+        "end"
+    ).strip()
+
+    if ticket == "":
+        messagebox.showwarning(
+            "Input Required",
+            "Please enter a customer ticket."
+        )
+        return
+
+    # Predict department
+    prediction = model.predict([ticket])
+
+    department = prediction[0]
+
+    # Get probability
+    probabilities = model.predict_proba([ticket])[0]
+
+    confidence = max(probabilities) * 100
+
+    # Update result labels
+    result_label.config(
+        text=f"Predicted Department: {department}"
+    )
+
+    confidence_label.config(
+        text=f"Confidence: {confidence:.2f}%"
+    )
+
+    # Update graph automatically
+    update_probability_graph(ticket)
+
+    # Add to history
+    tree.insert(
+        "",
+        "end",
+        values=(
+            ticket,
+            department,
+            f"{confidence:.2f}%"
+        )
+    )
+
+
+# ==========================================
+# 18. CLEAR FUNCTION
+# ==========================================
+
+def clear_ticket():
+
+    ticket_text.delete(
+        "1.0",
+        "end"
+    )
+
+    result_label.config(
+        text="Predicted Department: --"
+    )
+
+    confidence_label.config(
+        text="Confidence: --"
+    )
+
+    # Reset graph
+    ax.clear()
+
+    ax.bar(
+        model.classes_,
+        [0, 0, 0, 0],
+        color=BLUE
+    )
+
+    ax.set_title(
+        "Predict a ticket to show probabilities"
+    )
+
+    ax.set_ylabel(
+        "Probability (%)"
+    )
+
+    ax.set_ylim(
+        0,
+        110
+    )
+
+    ax.tick_params(
+        axis="x",
+        rotation=20
+    )
+
+    figure.tight_layout()
+
+    canvas.draw()
+
+
+# ==========================================
+# 19. BUTTON FUNCTION
+# ==========================================
+
+def create_button(parent, text, command, color):
+
+    return tk.Button(
+        parent,
+        text=text,
+        command=command,
+        font=("Segoe UI", 10, "bold"),
+        bg=color,
+        fg=WHITE,
+        activebackground=color,
+        activeforeground=WHITE,
+        relief="flat",
+        padx=12,
+        pady=10,
+        cursor="hand2"
+    )
+
+
+button_frame = tk.Frame(
+    input_card,
+    bg=WHITE
+)
+
+button_frame.pack(
+    fill="x",
+    padx=15,
+    pady=20
+)
+
+
+create_button(
+    button_frame,
+    "Predict",
+    predict_ticket,
+    BLUE
+).pack(
+    side="left",
+    padx=3
+)
+
+
+create_button(
+    button_frame,
+    "Clear",
+    clear_ticket,
+    "#64748B"
+).pack(
+    side="left",
+    padx=3
+)
+
+
+# ==========================================
+# 20. HISTORY TABLE
+# ==========================================
+
+history_card = tk.Frame(
+    content,
+    bg=WHITE,
+    highlightbackground=BORDER,
+    highlightthickness=1
+)
+
+history_card.pack(
+    fill="both",
+    expand=True,
+    padx=25,
+    pady=(5, 20)
+)
+
+
+tk.Label(
+    history_card,
+    text="Prediction History",
+    font=("Segoe UI", 13, "bold"),
+    bg=WHITE,
+    fg=TEXT
+).pack(
+    anchor="w",
+    padx=15,
+    pady=10
+)
+
+
+columns = (
+    "Ticket",
+    "Department",
+    "Confidence"
+)
+
+tree = ttk.Treeview(
+    history_card,
+    columns=columns,
+    show="headings",
+    height=5
+)
+
+tree.heading(
+    "Ticket",
+    text="Customer Ticket"
+)
+
+tree.heading(
+    "Department",
+    text="Department"
+)
+
+tree.heading(
+    "Confidence",
+    text="Confidence"
+)
+
+tree.column(
+    "Ticket",
+    width=500
+)
+
+tree.column(
+    "Department",
+    width=180,
+    anchor="center"
+)
+
+tree.column(
+    "Confidence",
+    width=120,
+    anchor="center"
+)
+
+tree.pack(
+    fill="both",
+    expand=True,
+    padx=15,
+    pady=(0, 15)
+)
+
+
+# ==========================================
+# 21. CONFUSION MATRIX
+# ==========================================
+
+def show_confusion_matrix():
+
+    window = tk.Toplevel(root)
+
+    window.title(
+        "Confusion Matrix"
+    )
+
+    window.geometry(
+        "750x550"
+    )
+
+    figure_cm = Figure(
+        figsize=(7, 5),
+        dpi=100
+    )
+
+    ax_cm = figure_cm.add_subplot(111)
+
+    ConfusionMatrixDisplay.from_predictions(
+        y_test,
+        y_pred,
+        labels=model.classes_,
+        xticks_rotation=45,
+        ax=ax_cm
+    )
+
+    ax_cm.set_title(
+        "Support Ticket Confusion Matrix"
+    )
+
+    figure_cm.tight_layout()
+
+    cm_canvas = FigureCanvasTkAgg(
+        figure_cm,
+        master=window
+    )
+
+    cm_canvas.draw()
+
+    cm_canvas.get_tk_widget().pack(
+        fill="both",
+        expand=True
+    )
+
+
+# ==========================================
+# 22. CLASSIFICATION REPORT
+# ==========================================
+
+def show_report():
+
+    window = tk.Toplevel(root)
+
+    window.title(
+        "Classification Report"
+    )
+
+    window.geometry(
+        "700x500"
+    )
+
+    report_text = tk.Text(
+        window,
+        font=("Consolas", 11),
+        bg="#F8FAFC",
+        fg=TEXT
+    )
+
+    report_text.pack(
+        fill="both",
+        expand=True,
+        padx=15,
+        pady=15
+    )
+
+    report_text.insert(
+        "1.0",
+        report
+    )
+
+    report_text.config(
+        state="disabled"
+    )
+
+
+# ==========================================
+# 23. SIDEBAR BUTTONS
+# ==========================================
+
+def sidebar_button(text, command):
+
+    button = tk.Button(
+        sidebar,
+        text=text,
+        command=command,
+        font=("Segoe UI", 11),
+        bg=SIDEBAR,
+        fg=WHITE,
+        activebackground="#1E40AF",
+        activeforeground=WHITE,
+        relief="flat",
+        anchor="w",
+        padx=25,
+        cursor="hand2"
+    )
+
+    button.pack(
+        fill="x",
+        pady=5,
+        ipady=10
+    )
+
+
+sidebar_button(
+    "Dashboard",
+    lambda: messagebox.showinfo(
+        "Dashboard",
+        "AI Support Ticket Dashboard"
+    )
+)
+
+sidebar_button(
+    "Confusion Matrix",
+    show_confusion_matrix
+)
+
+sidebar_button(
+    "Classification Report",
+    show_report
+)
+
+sidebar_button(
+    "Exit Application",
+    root.destroy
+)
+
+
+# ==========================================
+# 24. START APPLICATION
+# ==========================================
+
+root.mainloop()
